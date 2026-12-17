@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Painel de Ganhos CCO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#07142a;--bg2:#0b1d3a;--card:#0e2346;--card2:#12305c;--line:#1e4378;--t1:#f2f6fc;--t2:#8da6c8;
+--teal:#19d9c6;--amber:#ffb53d;--coral:#ff5a4d;--good:#2fe0a0;--goodbg:#0c4a47;--bad:#ff7a70;--badbg:#5a2330}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#07142a}
+body{background:radial-gradient(1200px 700px at 20% -10%,#0f2c57 0%,var(--bg) 60%);color:var(--t1);
+font-family:"Barlow Semi Condensed","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.app{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--k,1));transform-origin:center center;display:flex;flex-direction:column;padding:24.0px;gap:16.0px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ttl h1{margin:0;font-size:38.0px;font-weight:700;letter-spacing:.3px}
+.ttl .s{color:var(--t2);font-size:15.0px}
+.spacer{flex:1}
+.pills{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:5px}
+.pill{border:0;background:none;color:var(--t2);font-weight:600;font-size:24.0px;line-height:1;font-family:inherit;padding:16.0px 26.0px;border-radius:10px;cursor:pointer;min-height:48px;transition:background .25s,color .25s,transform .15s}
+.pill:active{transform:scale(.94)}
+.pill.on{background:linear-gradient(135deg,#1c5fd0,#1b8fe0);color:#fff;box-shadow:0 0 18px #1b8fe055}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 14px;font-size:15.0px;color:var(--t2);display:flex;align-items:center;gap:8px;min-height:48px}
+.chip b{color:var(--t1);font-weight:600;font-size:1.15em}
+.chip.btn{cursor:pointer;color:var(--t1)}.chip.btn:active{transform:scale(.95)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none;gap:16.0px}
+.view.on{display:grid}
+.card{container-type:normal;background:linear-gradient(180deg,var(--card),#0b1e3d);border:1px solid var(--line);border-radius:16px;padding:20.0px;min-height:0;min-width:0;display:flex;flex-direction:column;position:relative;overflow:hidden;
+opacity:0;transform:translateY(16px);animation:up .6s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0)*90ms)}
+@keyframes up{to{opacity:1;transform:none}}
+.card h2{margin:0 0 4px;font-size:22.0px;font-weight:600}
+.card .n{color:var(--t2);font-size:14.0px;margin-bottom:6px}
+.cv{flex:1;min-height:0;position:relative;overflow:hidden}.cv canvas{position:absolute;left:0;top:0}
+/* resumo */
+#v-resumo{grid-template-columns:2fr 1fr;grid-template-rows:auto 1fr}
+.hero{grid-column:1;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:16.0px}
+.hero .card{justify-content:center}
+.big{font-size:49.9px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.kv{font-size:32.6px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.lab{display:flex;align-items:center;gap:8px;color:var(--t2);font-size:17.0px;margin-bottom:4px}
+.sw{width:11px;height:11px;border-radius:3px}
+.tag{display:inline-block;margin-top:6px;font-size:14.0px;padding:2px 9px;border-radius:8px;font-weight:600}
+.tag.up{background:var(--goodbg);color:var(--good)}.tag.dn{background:var(--badbg);color:var(--bad)}.tag.nu{background:#16305a;color:var(--t2)}
+.side{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:16.0px;min-height:0}
+.side .card{flex:1}
+.chart1{grid-column:1}
+.months{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:6px}
+.m{border:1px solid var(--line);background:#0a1a35;color:var(--t2);border-radius:10px;font-weight:600;font-size:18.0px;font-family:inherit;min-height:38.9px;cursor:pointer;transition:all .2s}
+.m:active{transform:scale(.92)}.m.on{background:#1a5bc4;color:#fff;border-color:#4b8ff0;box-shadow:0 0 14px #2c7cf055}.m.no{opacity:.3}
+.rows .r{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px;padding:8.6px 0;border-bottom:1px solid #16315a}
+.rows .r:last-child{border:0}
+.rows .nm{display:flex;align-items:center;gap:8px;font-size:20.0px}
+.rows .vl{font-size:26.0px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/3;height:7px;border-radius:4px;background:#0a1a35;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:4px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+/* evolucao / operacao */
+.g2x2{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+#v-evolucao .w{grid-column:1/-1}
+#v-contratos{grid-template-columns:1.3fr 1fr}
+.list{flex:1;overflow-y:auto;margin-top:6px;-webkit-overflow-scrolling:touch;padding-right:4px}
+.list::-webkit-scrollbar{width:8px}.list::-webkit-scrollbar-thumb{background:#1e4378;border-radius:4px}
+.it{display:flex;justify-content:space-between;gap:10px;padding:12.0px 4px;border-bottom:1px solid #16315a;font-size:20.0px}
+.it span:last-child{color:var(--amber);font-weight:700;white-space:nowrap}
+.it small{color:var(--t2);font-size:.8em;margin-left:8px}
+.empty{margin:auto;color:var(--t2);font-size:22.0px;text-align:center}
+nav{display:flex;gap:8px}
+nav .pill{flex:1;border:1px solid var(--line);background:var(--card)}
+nav .pill.on{border-color:#4b8ff0}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="ttl"><h1>Painel de Ganhos</h1><div class="s">Valores recuperados pela área, por mês</div></div>
+  <div class="pills" id="years"></div>
+  <div class="spacer"></div>
+  <div class="chip"><span class="dot"></span><span>Dados até <b id="ate">-</b></span></div>
+  <div class="chip" id="fonte-chip"><span>Fonte <b id="fonte" style="font-size:1em;font-weight:500">-</b></span></div>
+  <label class="chip btn" title="Carregar novo Book">⟳ Atualizar<input id="file" type="file" accept=".xlsx,.xlsm" hidden></label>
+</header>
+<main>
+  <section class="view" id="v-resumo">
+    <div class="hero" id="hero"></div>
+    <div class="card chart1" style="--i:4"><h2 id="c1t">Recuperação mensal</h2><div class="n">Toque em uma barra ou em um mês para ver o detalhe</div><div class="cv"><canvas id="c1"></canvas></div></div>
+    <div class="side">
+      <div class="card" style="--i:2;flex:1.5"><h2>Detalhe do mês</h2><div class="months" id="months"></div><div class="rows" id="detail"></div></div>
+      <div class="card" style="--i:3"><h2>Composição do ano</h2><div class="n" id="comp-n"></div><div class="cv"><canvas id="c2"></canvas></div></div>
+    </div>
+  </section>
+  <section class="view g2x2" id="v-evolucao">
+    <div class="card" style="--i:0"><h2>Total recuperado por ano</h2><div class="n">Soma anual por origem</div><div class="cv"><canvas id="e1"></canvas></div></div>
+    <div class="card" style="--i:1"><h2>Desvio de papel recuperado</h2><div class="n">Valor mensal (R$)</div><div class="cv"><canvas id="e2"></canvas></div></div>
+    <div class="card" style="--i:2"><h2>Bilhetagem recuperada</h2><div class="n" id="e3n"></div><div class="cv"><canvas id="e3"></canvas></div></div>
+    <div class="card" style="--i:3"><h2>Troca prematura recuperada</h2><div class="n" id="e4n"></div><div class="cv"><canvas id="e4"></canvas></div></div>
+  </section>
+  <section class="view g3" id="v-operacao">
+    <div class="card" style="--i:0"><h2>Eventos de troca prematura</h2><div class="n">Quantidade por situação</div><div class="cv"><canvas id="o1"></canvas></div></div>
+    <div class="card" style="--i:1"><h2>Postos recuperados</h2><div class="n">Quantidade por mês</div><div class="cv"><canvas id="o2"></canvas></div></div>
+    <div class="card" style="--i:2"><h2>Implantação e desmobilização</h2><div class="n">Quantidade por mês</div><div class="cv"><canvas id="o3"></canvas></div></div>
+    <div class="card" style="--i:3"><h2>Volume de impressões</h2><div class="n" id="o4n">Impressões por mês</div><div class="cv"><canvas id="o4"></canvas></div></div>
+  </section>
+  <section class="view" id="v-contratos">
+    <div class="card" style="--i:0"><h2>Contratos encerrados por mês</h2><div class="n" id="k1n"></div><div class="cv"><canvas id="k1"></canvas></div></div>
+    <div class="card" style="--i:1"><h2>Lista de contratos</h2><div class="n">Role para ver todos</div><div class="list" id="klist"></div></div>
+  </section>
+</main>
+<nav id="nav"></nav>
+</div>
+<script>window.onerror=function(m,u,l,c){document.body.insertAdjacentHTML('beforeend','<pre style="position:fixed;bottom:0;left:0;right:0;background:#5a2330;color:#fff;padding:8px;margin:0;z-index:99;font-size:13px">Erro: '+m+' (linha '+l+')</pre>')};</script>
+<script>
+function parseBook(XLSX, wb) {
+  const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const M3 = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const out = { years: {}, encerrados: [], avisos: [] };
+  const isTxt = v => typeof v === 'string' && v.trim() !== '';
+  const num = v => (typeof v === 'number' && isFinite(v)) ? v : null;
+  const norm = s => String(s).trim().replace(/\s+/g,' ');
+  const blockKey = t => {
+    t = t.toLowerCase();
+    if (t.includes('papel')) return 'papel';
+    if (t.includes('bilhetagem')) return 'bilhetagem';
+    if (t.includes('troca prematura') && t.includes('$')) return 'troca_valor';
+    if (t.includes('evento')) return 'eventos';
+    if (t.includes('implanta')) return 'implantacao';
+    if (t.includes('financeiro')) return 'financeiro';
+    if (t.includes('base capa')) return 'capa';
+    return null;
+  };
+  for (const name of wb.SheetNames) {
+    const ym = name.match(/(20\d\d)/);
+    if (!ym || !/base geral/i.test(name)) continue;
+    const year = ym[1];
+    const ws = wb.Sheets[name]; const rg = XLSX.utils.decode_range(ws['!ref']); rg.s.c = 0; rg.s.r = 0;
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null, range: rg });
+    const Y = out.years[year] = { sheet: name, blocks: {} };
+    let title = '', cur = null;
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r] || [];
+      const b = row[1];
+      const vals = row.slice(2, 14);
+      const allNull = vals.every(v => v === null || v === '');
+      if (isTxt(b) && allNull) { title = norm(b); cur = null; continue; }
+      if (isTxt(b) && /^(status|descri|mês|mes)/i.test(norm(b)) && isTxt(row[2]) && norm(row[2]).toLowerCase() === 'janeiro') {
+        const k = blockKey(title);
+        cur = k ? (Y.blocks[k] = Y.blocks[k] || {}) : null; continue;
+      }
+      if (cur && isTxt(b)) {
+        cur[norm(b)] = vals.map(num);
+      } else if (cur && !isTxt(b)) cur = null;
+    }
+    // normalizar impressões (2025 vem em milhares)
+    const capa = Y.blocks.capa;
+    if (capa && capa['QTD']) {
+      const q = capa['QTD'];
+      if (q.some(v => v !== null && v < 1e7)) { capa['QTD'] = q.map(v => v === null ? null : v * 1000); Y.capaEmMilhares = true; }
+    }
+    // contratos encerrados (2026)
+    for (const row of rows) {
+      if (typeof row[2] === 'number' && row[2] === +year && isTxt(row[4])) {
+        let mes = null;
+        if (isTxt(row[3])) { const i = M3.indexOf(row[3].trim().toLowerCase().slice(0,3)); mes = i >= 0 ? i : null; }
+        out.encerrados.push({ ano: +year, mes, projeto: norm(row[4]), impressoras: num(row[5]) });
+      }
+    }
+  }
+  return out;
+}
+
+const EMBEDDED = {"data":{"years":{"2022":{"sheet":"Base Geral - 2022","blocks":{"eventos":{"Eventos Abertos":[475,450,585,496,548,418,413,477,341,223,109,170],"Eventos Fechados":[290,254,340,302,341,248,237,311,218,252,135,95],"% Eventos Fechados":[0.6105263157894737,0.5644444444444444,0.5811965811965812,0.6088709677419355,0.6222627737226277,0.5933014354066986,0.5738498789346247,0.6519916142557652,0.6392961876832844,1.1300448430493273,1.238532110091743,0.5588235294117647],"Meta":[0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8]},"bilhetagem":{"Valor Recuperado":[45207.410143,38929.087515,58321.779897,56491.735439,115691.130696,88556.986076,48308.186905,85093.452892,136405.320099,78042.38,76096.26,114854.93]},"financeiro":{"Bilhetagem Recuperada CCO":[45207.410143,38929.087515,58321.779897,56491.735439,115691.130696,88556.986076,48308.186905,85093.452892,136405.320099,78042.38,76096.26,114854.93],"Troca Prematura Recuperada":[212321.54,114054.58,201245.6433256682,163077.0923910088,101163.21417909417,58280.07878058628,74695.50031666528,105250.89025815426,80918.48,103270.08,67299.88,41501.7],"Total Recuperado":[257528.950143,152983.667515,259567.4232226682,219568.8278300088,216854.34487509416,146837.06485658628,123003.68722166528,190344.34315015428,217323.800099,181312.46000000002,143396.14,156356.63]},"implantacao":{"Implantação":[434,267,734,973,1152,1339,716,585,875,1402,961,1897],"Desmobilização":[266,295,484,614,480,527,408,329,499,588,427,1655]}}},"2024":{"sheet":"Base Geral - 2024 - ","blocks":{"eventos":{"Eventos sem tratamento":[363,234,233,0,0,0,0,0,0,1,11351,10148],"Eventos Recuperados":[262,136,230,531,950,921,1075,1097,1008,859,614,500],"Eventos Tratados (sem recuperação)":[15,194,209,1257,1655,2105,2441,4412,11709,10521,2650,6],"Eventos tratados":[null,null,null,1788,2065,3026,3516,5509,12717,11380,3264,506],"Eventos totais":[null,null,null,1788,2605,3026,3516,5509,12717,11381,14615,10654],"% Eventos Fechados":[0.721763085399449,0.5811965811965812,0.9871244635193133,1,0.7927063339731286,1,1,1,1,0.9999121342588525,0.2233321929524461,0.04749389900506852],"Meta":[0.8,0.8,0.8,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9,0.9],"Percentual Recuperado":[null,null,null,0.29697986577181207,0.4600484261501211,0.3043621943159286,0.305745164960182,0.19912869849337447,0.07926397735314933,0.07548330404217926,0.1881127450980392,0.9881422924901185]},"bilhetagem":{"Valor Recuperado":[114944.89,177135.35,110805.37,174618.35,292159.13,226089.19,301051.21,413097.98,605226.13,350616.006221,285219.063576,233742.868524],"Sem comunicação":[5311,4693,5513,5174,4253,4606,5023,5521,5364,5354,6417,6076],"Postos Recuperados":[848,1047,714,933,1018,791,925,1966,2055,1817,1213,1216],"Recuperados":[0.15966861231406515,0.22309823140848073,0.12951206239796845,0.18032470042520293,0.2393604514460381,0.1717325227963526,0.18415289667529364,0.35609491034232926,0.3831096196868009,0.33937243182667165,0.18902914134330684,0.20013166556945358]},"troca_valor":{"Valor Recuperado":[178063.4,74658.63,116997.16,243472.08,238618.82,304809.21,438159.29,348636.73,414195.89,328163.51,217266.38,174741.4]},"financeiro":{"Bilhetagem Recuperada CCO":[114944.89,177135.35,110805.37,174618.35,292159.13,226089.19,301051.21,413097.98,605226.13,350616.006221,285219.063576,233742.868524],"Troca Prematura Recuperada":[178063.4,74658.63,116997.16,243472.08,238618.82,304809.21,438159.29,348636.73,414195.89,328163.51,217266.38,174741.4],"Total Recuperado":[293008.29,251793.98,227802.53,418090.43,530777.95,530898.4,739210.5,761734.71,1019422.02,null,null,null]},"implantacao":{"Implantação":[1968,4820,3963,2630,2477,1602,2519,1673,1285,2182,1372,1214],"Desmobilização":[4223,5388,3243,3187,802,1336,785,722,1149,1022,542,1003]}}},"2025":{"sheet":"Base Geral - 2025","blocks":{"eventos":{"Eventos sem tratamento":[663,1898,1031,1503,834,431,344,395,243,333,17,35],"Eventos Recuperados":[663,670,632,304,624,424,457,616,701,606,579,900],"Eventos Tratados (sem recuperação)":[546,263,20,22,20,64,107,185,186,117,105,116],"Eventos tratados":[1209,933,652,326,644,488,564,801,887,723,684,1016],"Eventos totais":[1872,2831,1683,1829,1478,919,908,1196,1130,1056,701,1051],"% Eventos Fechados":[0.6458333333333334,0.3295655245496291,0.38740344622697565,0.17823947512301805,0.435723951285521,0.5310119695321001,0.6211453744493393,0.669732441471572,0.7849557522123893,0.6846590909090909,0.9757489300998573,0.966698382492864],"Meta":[0.95,0.95,0.95,0.95,0.95,0.95,0.95,0.95,0.95,0.95,0.95,0.95]},"troca_valor":{"Valor Recuperado":[264626.06,87778.08,264311.53,130778.58,335654.64,176013.19,185098,210086.67,236530.42,204189.12,256621.57,345492.34],"Postos Recuperados":[522,520,497,235,477,318,334,496,524,489,427,632]},"bilhetagem":{"Valor Recuperado":[144922.131089,280597.259626,281736.127957,292022.235838,322003.781493,160984.131137,162913.512002,230854.575423,273016.741815,579604.062326,335134.323887,151733.372659],"Sem comunicação":[6455,6237,6373,6298,6685,6207,6006,5316,6356,6356,6356,6352],"Postos Recuperados":[809,1930,1471,1033,1051,808,1029,811,1099,1306,1159,777],"Recuperados":[0.12532920216886134,0.3094436427769761,0.230817511376118,0.16402032391235313,0.15721765145848915,0.13017560818430804,0.17132867132867133,0.15255831452219715,0.17290748898678415,0.20547514159848962,0.18234738829452485,0.12232367758186398]},"financeiro":{"Bilhetagem Recuperada":[144922.131089,280597.259626,281736.127957,292022.235838,322003.781493,160984.131137,162913.512002,230854.575423,273016.741815,579604.062326,335134.323887,151733.372659],"Troca Prematura Recuperada":[264626.06,87778.08,264311.53,130778.58,335654.64,176013.19,185098,210086.67,236530.42,204189.12,256621.57,345492.34],"Total Recuperado":[409548.19108899997,368375.33962600003,546047.657957,422800.81583800004,657658.421493,336997.321137,348011.512002,440941.245423,509547.161815,783793.182326,591755.8938869999,497225.712659]},"implantacao":{"Implantação":[643,453,547,560,975,529,299,721,1176,768,494,280],"Desmobilização":[431,628,624,407,840,528,825,543,1179,972,405,283]},"capa":{"QTD":[104437735,109469265,115127844,114838394,132233269.99999999,109282415,122038869,125763872,119188250,122953256,110826497,98689340]}},"capaEmMilhares":true},"2026":{"sheet":"Base Geral - 2026","blocks":{"papel":{"Valor Recuperado":[5319.01,3371.3,3733.83,4485.05,2569.47,3089.8,3187.8700000000003,6497.25,5270.23274,4225.8931,null,null]},"eventos":{"Total de Eventos":[1309,950,1038,1381,1419,1304,1390,1533,1344,1508,0,0],"Eventos Tratados":[1309,950,1038,1381,1419,1304,1390,1533,1344,1508,0,0],"Eventos sem tratamento":[0,0,0,0,0,0,0,0,0,0,null,null],"Eventos Recuperados":[941,798,874,1236,1253,1134,1191,1172,1022,1098,null,null],"Eventos Tratados (sem recuperação)":[368,152,164,145,166,170,199,361,322,410,null,null],"Meta Total Recuperados":[0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7,0.7],"% Eventos Recperados":[0.7188693659281895,0.84,0.8420038535645472,0.8950036205648081,0.883016208597604,0.8696319018404908,0.8568345323741007,0.7645140247879973,0.7604166666666666,0.7281167108753316,null,null],"Meta Total de Eventos":[0.95,0.95,0.95,0.95,0.95,0.95,0.95,0.95,0.95,0.95,0.95,0.95],"% Eventos Fechados":[1,1,1,1,1,1,1,1,1,1,null,null]},"troca_valor":{"Valor Recuperado":[388862.56,274353.46,280864.57,365525.93,416216.24,393180.47,379666.74,370475.87,332699.65,372133.75,null,null],"Postos Recuperados":[646,455,729,1009,805,920,983,921,830,862,null,null],"Valor Meta":[224765.01666666663,224765.01666666663,224765.01666666663,224765.01666666663,224765.01666666663,224765.01666666663,224765.01666666663,224765.01666666663,224765.01666666663,224765.01666666663,224765.01666666663,224765.01666666663]},"bilhetagem":{"Valor Recuperado":[485184.71,235662.19,316964.74,238522.48,231796.330054,380951.1,246012.326153,174598.587354,169425.306657,153566.44,null,null],"Valor Meta":[267960.1879376666,267960.1879376666,267960.1879376666,267960.1879376666,263716.47,262427.850018,283756.6366846667,286253.252069,267187.33783566667,196678.74005466665,165863.44467033332,161495.87332850002],"Sem comunicação":[6135,5013,5317,5837,3999,3664,2902,2956,1899,2024,null,null],"Postos Recuperados":[1456,956,1468,792,986,1395,1096,1195,1067,909,null,null],"Recuperados":[0.23732681336593317,0.1907041691601835,0.2760955425992101,0.13568614014048314,0.24656164041010253,0.3807314410480349,0.37767057201929705,0.4042625169147497,0.5618746708794102,0.4491106719367589,null,null],"Meta minima":[0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2]},"financeiro":{"Bilhetagem Recuperada":[485184.71,235662.19,316964.74,238522.48,231796.330054,380951.1,246012.326153,174598.587354,169425.306657,153566.44,0,0],"Troca Prematura Recuperada":[388862.56,274353.46,280864.57,365525.93,416216.24,393180.47,379666.74,370475.87,332699.65,372133.75,0,0],"Total Recuperado":[874047.27,510015.65,597829.31,604048.41,648012.570054,774131.57,625679.066153,545074.457354,502124.956657,525700.19,0,0]},"implantacao":{"Implantação":[877,1531,884,791,1408,1270,1513,913,1103,2432,null,null],"Desmobilização":[941,1114,728,2672,2610,210,295,302,447,531,null,null]},"capa":{"QTD":[106381044,111046652,130000053,119019734,133658000,119520305,109794932,118782087,109239865,105327752,null,null]}}}},"encerrados":[{"ano":2026,"mes":null,"projeto":"DF_SEDUC_GO","impressoras":null},{"ano":2026,"mes":3,"projeto":"CE_DPE-AM","impressoras":null},{"ano":2026,"mes":3,"projeto":"SP_APDATA","impressoras":null},{"ano":2026,"mes":3,"projeto":"DF_SEAD_GO","impressoras":null},{"ano":2026,"mes":3,"projeto":"SP_KNORR","impressoras":null},{"ano":2026,"mes":3,"projeto":"SP_MAPFRE","impressoras":null},{"ano":2026,"mes":3,"projeto":"SMO","impressoras":null},{"ano":2026,"mes":4,"projeto":"SP_LIGA_SOLIDARIA","impressoras":74},{"ano":2026,"mes":4,"projeto":"DF_SECOM_GO","impressoras":5},{"ano":2026,"mes":4,"projeto":"DF_SMST_BV","impressoras":17},{"ano":2026,"mes":5,"projeto":"DF_SEPF_BV","impressoras":33},{"ano":2026,"mes":5,"projeto":"SP_JFRS_SC","impressoras":89},{"ano":2026,"mes":6,"projeto":"DF_SMTI_BV","impressoras":24},{"ano":2026,"mes":6,"projeto":"SP_SMS","impressoras":2243},{"ano":2026,"mes":7,"projeto":"DF_SEAPA-GO","impressoras":null},{"ano":2026,"mes":7,"projeto":"DF_INEP","impressoras":46},{"ano":2026,"mes":7,"projeto":"SP_JFRS_RS","impressoras":105},{"ano":2026,"mes":7,"projeto":"DF_JUCEG-GO","impressoras":12},{"ano":2026,"mes":7,"projeto":"DF_FNDE","impressoras":34},{"ano":2026,"mes":7,"projeto":"DF_PGM_BV","impressoras":5},{"ano":2026,"mes":7,"projeto":"DF_IBRAM","impressoras":50},{"ano":2026,"mes":7,"projeto":"DF_SEAS_CE","impressoras":48},{"ano":2026,"mes":7,"projeto":"SP_PRIMA SOLE","impressoras":5},{"ano":2026,"mes":9,"projeto":"DF_PROCON_BV","impressoras":3},{"ano":2026,"mes":9,"projeto":"DF_TRE-PA","impressoras":null},{"ano":2026,"mes":9,"projeto":"DF_MPMT","impressoras":null},{"ano":2026,"mes":9,"projeto":"DF_FUNASA","impressoras":null},{"ano":2026,"mes":9,"projeto":"DF_BASA","impressoras":315},{"ano":2026,"mes":10,"projeto":"DF_GOIAS-TURISMO","impressoras":11}],"avisos":[]},"fonte":"Fonte: 8003c487-Base_Book_2026_-_Apresenta__o_Atualizado.xlsx (dados embutidos)"};
+</script>
+<script>
+const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const MESF=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const COL={bil:'#19d9c6',tp:'#ffb53d',papel:'#ff5a4d',prev:'#6f8ab0',blue:'#3b8cf0',txt:'#8da6c8',grid:'#173562'};
+let DATA=EMBEDDED.data,SRC=EMBEDDED.fonte,year=null,view='resumo',sel=null,charts=[];
+const $=id=>document.getElementById(id);
+const brl=v=>v==null?'-':v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const brlk=v=>Math.abs(v)>=1e6?(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':Math.abs(v)>=1e3?(v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:0})+' mil':v.toLocaleString('pt-BR');
+const int=v=>v==null?'-':Math.round(v).toLocaleString('pt-BR');
+function get(y,blk,re){const b=DATA.years[y]?.blocks[blk];if(!b)return null;const k=Object.keys(b).find(k=>re.test(k));return k?b[k]:null}
+const money=a=>a?a.map(v=>v?v:null):null;
+function S(y){
+  const bil=money(get(y,'financeiro',/^bilhetagem recuperada/i)||get(y,'bilhetagem',/^valor recuperado/i));
+  const tp=money(get(y,'financeiro',/^troca prematura recuperada/i)||get(y,'troca_valor',/^valor recuperado/i));
+  const papel=money(get(y,'papel',/^valor recuperado/i));
+  const tot=Array.from({length:12},(_,i)=>(bil?.[i]==null&&tp?.[i]==null&&papel?.[i]==null)?null:(bil?.[i]||0)+(tp?.[i]||0)+(papel?.[i]||0));
+  return {bil,tp,papel,tot,
+    evRec:get(y,'eventos',/^eventos recuperados/i),evSem:get(y,'eventos',/^eventos tratados \(sem/i),evNao:get(y,'eventos',/^eventos sem tratamento/i),
+    pBil:get(y,'bilhetagem',/^postos recuperados/i),pTp:get(y,'troca_valor',/^postos recuperados/i),
+    impl:get(y,'implantacao',/^implanta/i),desm:get(y,'implantacao',/^desmobiliza/i),imp:get(y,'capa',/^qtd/i)};
+}
+const has=a=>a&&a.some(v=>v!=null&&v!==0);
+const sum=(a,n=12)=>a?a.slice(0,n).reduce((s,v)=>s+(v||0),0):0;
+const lastIdx=a=>{if(!a)return -1;for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return i;return -1};
+const yrs=()=>Object.keys(DATA.years).filter(y=>has(S(y).tot)).sort();
+
+// ---------- animações ----------
+function countUp(el,to,fmt,dur=1100){
+  const t0=performance.now();const f=fmt||brl;
+  (function step(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,4);el.textContent=f(to*e);if(p<1)requestAnimationFrame(step)})(t0);
+}
+function runCounts(root=document){root.querySelectorAll('[data-count]').forEach(el=>countUp(el,+el.dataset.count,el.dataset.f==='int'?int:brl))}
+function kill(){charts.forEach(c=>c.destroy());charts=[];document.querySelectorAll('.cv .empty').forEach(e=>e.remove());document.querySelectorAll('.cv canvas').forEach(c=>c.style.display='')}
+function vazio(id,html){const c=$(id);c.style.display='none';c.insertAdjacentHTML('afterend',html)}
+Chart.defaults.color=COL.txt;Chart.defaults.font.family='"Barlow Semi Condensed",system-ui,sans-serif';Chart.defaults.font.size=14;
+function opts(o={}){const r={responsive:true,maintainAspectRatio:false,animation:{duration:1000,easing:'easeOutQuart'},interaction:{mode:'index',intersect:false},
+  plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:9,padding:16,font:{size:14}}},
+    tooltip:{backgroundColor:'#0a1a35',borderColor:'#2a5ca8',borderWidth:1,padding:12,titleFont:{size:15},bodyFont:{size:15},
+      callbacks:{label:c=>` ${c.dataset.label}: ${o.unit==='n'?int(c.parsed.y):brl(c.parsed.y)}`}}},
+  scales:{x:{stacked:!!o.stack,grid:{display:false},ticks:{font:{size:14}}},
+    y:{stacked:!!o.stack,beginAtZero:true,grid:{color:COL.grid},border:{display:false},ticks:{font:{size:13},callback:v=>o.unit==='n'?(v>=1e6?(v/1e6).toLocaleString('pt-BR')+' mi':int(v)):brlk(v)}}}};if(o.onClick)r.onClick=o.onClick;return r}
+const bar=(label,data,color,o={})=>({type:'bar',label,data,backgroundColor:color,borderRadius:6,borderSkipped:'bottom',maxBarThickness:44,...o});
+const line=(label,data,color,o={})=>({type:'line',label,data,borderColor:color,backgroundColor:color,borderWidth:3,pointRadius:4,pointHoverRadius:7,tension:.25,...o});
+function mk(id,cfg){try{const c=new Chart($(id),cfg);charts.push(c);return c}catch(err){vazio(id,'<div class="empty">Erro ao desenhar o gráfico:<br><small>'+err.message+'</small></div>')}}
+
+// ---------- render ----------
+function render(){
+  kill();const ys=yrs();if(!year||!ys.includes(year))year=ys[ys.length-1];
+  $('years').innerHTML=ys.map(y=>`<button class="pill ${y===year?'on':''}" data-y="${y}">${y}</button>`).join('');
+  $('years').querySelectorAll('button').forEach(b=>b.onclick=()=>{year=b.dataset.y;sel=null;render()});
+  $('nav').innerHTML=[['resumo','Resumo'],['evolucao','Evolução'],['operacao','Operação'],['contratos','Contratos encerrados']].map(([k,l])=>`<button class="pill ${k===view?'on':''}" data-v="${k}">${l}</button>`).join('');
+  $('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{view=b.dataset.v;render()});
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));
+  const s=S(year),li=lastIdx(s.tot);if(sel==null||sel>li)sel=li;
+  $('ate').textContent=MESF[li]+'/'+year;$('fonte').textContent=SRC.replace(/^Fonte:\s*/,'').replace(/\s*\(.*\)$/,'').slice(0,34);
+  // reinicia a animação de entrada dos cards
+  const sec=$('v-'+view);sec.querySelectorAll('.card').forEach(c=>{c.style.animation='none';c.offsetHeight;c.style.animation=''});
+  ({resumo:rResumo,evolucao:rEvolucao,operacao:rOperacao,contratos:rContratos})[view](s,li);
+}
+function yoy(y,key,li){const py=String(+y-1);if(!yrs().includes(py))return '';const a=S(y)[key],b=S(py)[key];const c=sum(a,li+1),p=sum(b,li+1);if(!p||!c)return '';
+  const up=c>=p;return `<span class="tag ${up?'up':'dn'}">${up?'▲':'▼'} ${Math.abs((c/p-1)*100).toLocaleString('pt-BR',{maximumFractionDigits:0})}% vs ${py}</span>`}
+function rResumo(s,li){
+  const per=li===0?MES[0]:`${MES[0]}–${MES[li]}`;
+  const card=(i,cls,name,col,val,extra)=>`<div class="card" style="--i:${i}"><div class="lab"><span class="sw" style="background:${col}"></span>${name}</div><div class="${cls}" data-count="${val}">0</div>${extra||''}</div>`;
+  let h=card(0,'big','Total recuperado · '+per,'#3b8cf0',sum(s.tot,li+1),`<div class="tag nu">bilhetagem + troca prematura${has(s.papel)?' + papel':''}</div>`);
+  h+=card(1,'kv','Bilhetagem',COL.bil,sum(s.bil,li+1),yoy(year,'bil',li));
+  h+=card(2,'kv','Troca prematura',COL.tp,sum(s.tp,li+1),yoy(year,'tp',li));
+  if(has(s.papel))h+=card(3,'kv','Desvio de papel',COL.papel,sum(s.papel,li+1),'<span class="tag nu">novo em 2026</span>');
+  else h+=card(3,'kv','Média mensal','#3b8cf0',sum(s.tot,li+1)/(li+1),`<span class="tag nu">${li+1} meses</span>`);
+  $('hero').innerHTML=h;runCounts($('hero'));$('hero').style.gridTemplateColumns='1.5fr 1fr 1fr 1fr';
+  $('c1t').textContent='Recuperação mensal · '+year;
+  const ds=[bar('Bilhetagem',s.bil,COL.bil,{stack:'a'}),bar('Troca prematura',s.tp,COL.tp,{stack:'a'})];
+  if(has(s.papel))ds.push(bar('Desvio de papel',s.papel,COL.papel,{stack:'a'}));
+  const o=opts({stack:true,onClick:(e,els)=>{if(els.length){sel=els[0].index;if(s.tot[sel]!=null)detail(s)}}});
+  mk('c1',{data:{labels:MES,datasets:ds},options:o});
+  $('months').innerHTML=MES.map((m,i)=>`<button class="m ${s.tot[i]==null?'no':''}" data-i="${i}">${m}</button>`).join('');
+  $('months').querySelectorAll('.m').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(s.tot[i]!=null){sel=i;detail(s)}});
+  detail(s);
+  const parts=[['Bilhetagem',sum(s.bil,li+1),COL.bil],['Troca prematura',sum(s.tp,li+1),COL.tp],['Desvio de papel',sum(s.papel,li+1),COL.papel]].filter(p=>p[1]>0);
+  $('comp-n').textContent='Participação no total acumulado ('+per+')';
+  mk('c2',{type:'doughnut',data:{labels:parts.map(p=>p[0]),datasets:[{data:parts.map(p=>p[1]),backgroundColor:parts.map(p=>p[2]),borderColor:'#0e2346',borderWidth:3,hoverOffset:10}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',animation:{animateRotate:true,animateScale:true,duration:1200},
+      plugins:{legend:{position:'right',labels:{usePointStyle:true,boxWidth:9,font:{size:14}}},tooltip:{backgroundColor:'#0a1a35',borderColor:'#2a5ca8',borderWidth:1,padding:12,bodyFont:{size:15},callbacks:{label:c=>` ${c.label}: ${brl(c.parsed)} (${(c.parsed/c.dataset.data.reduce((a,b)=>a+b,0)*100).toLocaleString('pt-BR',{maximumFractionDigits:1})}%)`}}}}});
+}
+function detail(s){
+  $('months').querySelectorAll('.m').forEach(b=>b.classList.toggle('on',+b.dataset.i===sel));
+  const rows=[['Bilhetagem',s.bil?.[sel],COL.bil],['Troca prematura',s.tp?.[sel],COL.tp]];if(has(s.papel))rows.push(['Desvio de papel',s.papel?.[sel],COL.papel]);
+  const tot=s.tot[sel]||0;
+  $('detail').innerHTML=`<div class="r"><div class="nm"><b>${MESF[sel]} / ${year}</b></div><div class="vl" data-count="${tot}">0</div></div>`+
+   rows.map(([n,v,c])=>`<div class="r"><div class="nm"><span class="sw" style="background:${c}"></span>${n}</div><div class="vl" data-count="${v||0}">0</div><div class="bar"><i style="background:${c}" data-w="${tot?((v||0)/tot*100):0}"></i></div></div>`).join('');
+  runCounts($('detail'));requestAnimationFrame(()=>requestAnimationFrame(()=>$('detail').querySelectorAll('.bar i').forEach(i=>i.style.width=Math.max(+i.dataset.w,i.dataset.w>0?1.5:0)+'%')));
+}
+function rEvolucao(s,li){
+  const ys=yrs(),all=ys.map(S);
+  const ds=[bar('Bilhetagem',all.map(t=>sum(t.bil)),COL.bil,{stack:'a'}),bar('Troca prematura',all.map(t=>sum(t.tp)),COL.tp,{stack:'a'})];
+  if(all.some(t=>has(t.papel)))ds.push(bar('Desvio de papel',all.map(t=>sum(t.papel)),COL.papel,{stack:'a'}));
+  mk('e1',{data:{labels:ys,datasets:ds},options:opts({stack:true})});
+  const py=String(+year-1),sp=ys.includes(py)?S(py):null;
+  if(has(s.papel))mk('e2',{data:{labels:MES,datasets:[bar('Desvio de papel',s.papel,COL.papel)]},options:opts()});
+  else{vazio('e2','<div class="empty">Sem desvio de papel registrado em '+year+'<br><small>(controle iniciado em 2026)</small></div>')}
+  $('e3n').textContent=sp?`${year} (barras) e ${py} (linha)`:'Valor mensal (R$)';$('e4n').textContent=$('e3n').textContent;
+  mk('e3',{data:{labels:MES,datasets:[bar(String(year),s.bil,COL.bil),...(sp?[line(py,sp.bil,COL.prev,{borderDash:[6,5],pointRadius:3})]:[])]},options:opts()});
+  mk('e4',{data:{labels:MES,datasets:[bar(String(year),s.tp,COL.tp),...(sp?[line(py,sp.tp,COL.prev,{borderDash:[6,5],pointRadius:3})]:[])]},options:opts()});
+}
+function rOperacao(s,li){
+  const ds=[];if(has(s.evRec))ds.push(bar('Recuperados',s.evRec,COL.bil,{stack:'a'}));if(has(s.evSem))ds.push(bar('Tratados sem recuperação',s.evSem,COL.tp,{stack:'a'}));if(has(s.evNao))ds.push(bar('Sem tratamento',s.evNao,COL.papel,{stack:'a'}));
+  mk('o1',{data:{labels:MES,datasets:ds},options:opts({stack:true,unit:'n'})});
+  const pd=[];if(has(s.pBil))pd.push(bar('Bilhetagem',s.pBil,COL.bil));if(has(s.pTp))pd.push(bar('Troca prematura',s.pTp,COL.tp));
+  if(pd.length)mk('o2',{data:{labels:MES,datasets:pd},options:opts({unit:'n'})});else vazio('o2','<div class="empty">Sem dados neste ano</div>');
+  mk('o3',{data:{labels:MES,datasets:[bar('Implantação',s.impl,COL.bil),bar('Desmobilização',s.desm,COL.coral||COL.papel)]},options:opts({unit:'n'})});
+  if(has(s.imp)){const py=String(+year-1),sp=yrs().includes(py)?S(py):null;
+    const o=opts({unit:'n'});o.scales.y.ticks.callback=v=>(v/1e6).toLocaleString('pt-BR')+' mi';
+    mk('o4',{data:{labels:MES,datasets:[bar(String(year),s.imp,COL.blue),...(sp&&has(sp.imp)?[line(py,sp.imp,COL.prev,{borderDash:[6,5],pointRadius:3})]:[])]},options:o})}
+  else vazio('o4','<div class="empty">Sem dados neste ano</div>');
+}
+function rContratos(){
+  const enc=DATA.encerrados.filter(e=>e.ano==year);
+  if(!enc.length){vazio('k1','<div class="empty">Sem contratos encerrados registrados em '+year+'</div>');$('klist').innerHTML='';$('k1n').textContent='';return}
+  const cnt=Array(12).fill(0),pr=Array(12).fill(0);enc.forEach(e=>{if(e.mes!=null){cnt[e.mes]++;pr[e.mes]+=e.impressoras||0}});
+  $('k1n').textContent=`${enc.length} contratos no ano · ${int(enc.reduce((a,e)=>a+(e.impressoras||0),0))} impressoras informadas`;
+  const o=opts({unit:'n'});o.plugins.tooltip.callbacks.afterBody=i=>pr[i[0].dataIndex]?['Impressoras: '+int(pr[i[0].dataIndex])]:[];
+  mk('k1',{data:{labels:MES,datasets:[bar('Contratos',cnt,COL.tp)]},options:o});
+  $('klist').innerHTML=enc.slice().sort((a,b)=>(a.mes??-1)-(b.mes??-1)).map(e=>`<div class="it"><span>${e.projeto}<small>${e.mes==null?'sem mês':MESF[e.mes]}</small></span><span>${e.impressoras?int(e.impressoras)+' imp.':''}</span></div>`).join('');
+}
+// ---------- atualização por arquivo ----------
+function load(file){const fr=new FileReader();
+  fr.onload=e=>{try{const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:true});const d=parseBook(XLSX,wb);
+    if(!Object.keys(d.years).length)throw new Error('Nenhuma aba "Base Geral - AAAA" encontrada.');DATA=d;SRC=file.name;year=null;sel=null;render()}catch(err){alert('Não foi possível ler o arquivo: '+err.message)}};
+  fr.readAsArrayBuffer(file)}
+$('file').onchange=e=>e.target.files[0]&&load(e.target.files[0]);
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();e.dataTransfer.files[0]&&load(e.dataTransfer.files[0])});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+(function(){function f(){document.documentElement.style.setProperty('--k',Math.min(innerWidth/1920,innerHeight/1080))}addEventListener('resize',f);f()})();
+try{render()}catch(err){document.body.insertAdjacentHTML('beforeend','<pre style="position:fixed;bottom:0;left:0;right:0;background:#5a2330;color:#fff;padding:8px;margin:0;z-index:9">Erro: '+err.message+'\n'+(err.stack||'')+'</pre>')}
+</script>
+<!-- CAMADA VISUAL (apenas aparência). Para remover, apague até o fim deste bloco. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#050f22;--card:#0d2147;--line:#21477f;--t2:#93acd0}
+body{font-family:Inter,"Segoe UI",system-ui,sans-serif;background:radial-gradient(900px 600px at 12% -8%,#15407a,transparent 65%),radial-gradient(900px 600px at 105% 108%,#0b4a5a,transparent 60%),#050f22}
+.app::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(#5b8fd90d 1px,transparent 1px),linear-gradient(90deg,#5b8fd90d 1px,transparent 1px);background-size:48px 48px}
+.ttl{position:relative;padding-left:20px}
+.ttl::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:6px;border-radius:3px;background:linear-gradient(var(--teal),#1b8fe0);box-shadow:0 0 16px var(--teal)}
+.ttl h1{font-weight:800;letter-spacing:-.5px}
+.card{--a:#2a9bf0;border-radius:20px;border-color:#21477f99;background:linear-gradient(165deg,#112a57,#0a1b3a 75%);box-shadow:0 12px 30px #0006,inset 0 1px 0 #ffffff12;animation:entra .7s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0)*90ms);transition:border-color .3s,box-shadow .3s}
+@keyframes entra{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
+.card::before{content:"";position:absolute;left:20px;right:20px;top:0;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,var(--a),transparent 80%)}
+.card::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(320px circle at var(--x,50%) var(--y,50%),#5fb4ff24,transparent 70%)}
+.card.toque{border-color:var(--a);box-shadow:0 0 28px #2a9bf040,0 12px 30px #0006}.card.toque::after{opacity:1}
+.hero .card:nth-child(1){--a:var(--teal);background:linear-gradient(140deg,#0f4a66,#0b2147 70%)}
+.hero .card:nth-child(1) .big{color:var(--teal);text-shadow:0 0 28px #19d9c655}
+.hero .card:nth-child(3){--a:var(--amber)}.hero .card:nth-child(4){--a:var(--coral)}
+.card h2{font-weight:700;letter-spacing:-.2px}
+.pill,.m,.chip.btn{position:relative;overflow:hidden}
+.pills{border-radius:18px}.pill{border-radius:13px}
+.pill.on{animation:liga .35s ease}@keyframes liga{from{filter:brightness(1.8);transform:scale(.95)}}
+nav{gap:12px;background:#08182f;border:1px solid #21477f80;border-radius:20px;padding:8px}
+nav .pill{min-height:62px;border-color:transparent;background:transparent;display:flex;align-items:center;justify-content:center;gap:12px}
+nav .pill.on{background:linear-gradient(135deg,#1c5fd0,#14a8b8);border-color:#6cc7ff88;box-shadow:0 6px 22px #1b8fe066}
+nav .pill::before{content:"";width:26px;height:26px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+nav [data-v=resumo]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z'/%3E%3C/svg%3E")}
+nav [data-v=evolucao]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 18l7-8 4 4 6-8 3 2-9 12-4-4-5 6z'/%3E%3C/svg%3E")}
+nav [data-v=operacao]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 12h4v9H3zM10 3h4v18h-4zM17 8h4v13h-4z'/%3E%3C/svg%3E")}
+nav [data-v=contratos]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 2h10l5 5v15H5zM8 11v2h9v-2zm0 4v2h9v-2z'/%3E%3C/svg%3E")}
+.chip{border-radius:14px;background:#0d214799}
+.m{min-height:46px;border-radius:12px}
+.rows .r{border-bottom-color:#21477f66}.bar{height:9px;background:#06132a}.bar i{position:relative;overflow:hidden}
+.bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff7,transparent);animation:brilho 3.5s ease-in-out infinite}
+@keyframes brilho{from{transform:translateX(-100%)}60%,to{transform:translateX(100%)}}
+.it{margin-bottom:8px;padding:16px 18px;border:1px solid #21477f66;border-radius:14px;background:#0a1a38;transition:transform .2s,border-color .2s}
+.it:active{transform:scale(.98);border-color:var(--teal)}
+.onda{position:absolute;border-radius:50%;background:#fff5;pointer-events:none;animation:onda .6s ease-out forwards}
+@keyframes onda{from{transform:scale(0)}to{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
+<script>
+(function(){
+let ini=null;
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.pill,.m,.chip.btn'),c=e.target.closest('.card');
+  if(b){const r=b.getBoundingClientRect(),k=r.width/b.offsetWidth||1,d=Math.max(b.offsetWidth,b.offsetHeight),o=document.createElement('span');
+    o.className='onda';o.style.cssText=`width:${d}px;height:${d}px;left:${(e.clientX-r.left)/k-d/2}px;top:${(e.clientY-r.top)/k-d/2}px`;
+    b.appendChild(o);setTimeout(()=>o.remove(),650)}
+  if(c){const r=c.getBoundingClientRect(),k=r.width/c.offsetWidth||1;
+    c.style.setProperty('--x',(e.clientX-r.left)/k+'px');c.style.setProperty('--y',(e.clientY-r.top)/k+'px');
+    c.classList.add('toque');setTimeout(()=>c.classList.remove('toque'),900)}
+  ini=e.target.closest('main')&&!e.target.closest('.list')?[e.clientX,e.clientY]:null;
+},true);
+/* deslizar o dedo troca de aba (aciona os próprios botões do menu) */
+document.addEventListener('pointerup',e=>{
+  if(!ini)return;const dx=e.clientX-ini[0],dy=e.clientY-ini[1];ini=null;
+  if(Math.abs(dx)<140||Math.abs(dx)<2*Math.abs(dy))return;
+  const t=[...document.querySelectorAll('#nav button')],i=t.findIndex(b=>b.classList.contains('on'))+(dx<0?1:-1);
+  if(t[i])t[i].click();
+},true);
+})();
+</script>
+<style>main{touch-action:pan-y}</style>
+<script id="visual-3d">
+/* CAMADA VISUAL 3D: só muda o desenho; dados e toques continuam os do código original */
+(function(){
+if(!window.Chart)return;
+const tom=(ctx,c,alvo,q)=>{ctx.fillStyle=c;const s=ctx.fillStyle;
+  const v=s[0]==='#'?[1,3,5].map(i=>parseInt(s.substr(i,2),16)):s.match(/[\d.]+/g).slice(0,3).map(Number);
+  return `rgb(${v.map((n,i)=>Math.round(n+(alvo[i]-n)*q))})`};
+const BRANCO=[255,255,255],PRETO=[0,0,0],FUNDO=[11,30,61];
+const face=(ctx,cor,p)=>{ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=cor;ctx.fill()};
+function barras(chart,meta){
+  const ctx=chart.ctx;
+  const ultimo=Math.max(...chart.data.datasets.map(s=>s.data.reduce((u,v,i)=>v?i:u,-1)));
+  meta.data.forEach((el,i)=>{
+    const {x,y,base,width,height}=el.getProps(['x','y','base','width','height']),c=el.options.backgroundColor;
+    if(![x,y,base].every(Number.isFinite)||typeof c!=='string'||Math.abs(el.horizontal?x-base:base-y)<1)return;
+    const vivo=i===ultimo||chart.getActiveElements().some(a=>a.index===i);
+    const f=vivo?c:tom(ctx,c,FUNDO,.45);
+    const frente=(a,b)=>{const g=ctx.createLinearGradient(0,a,0,b);g.addColorStop(0,tom(ctx,f,BRANCO,.08));g.addColorStop(1,tom(ctx,f,PRETO,.25));return g};
+    const topo=tom(ctx,f,BRANCO,.35),lado=tom(ctx,f,PRETO,.45);
+    ctx.save();
+    if(vivo){ctx.shadowColor=c;ctx.shadowBlur=14}
+    if(el.horizontal){
+      const d=Math.min(9,height*.3),l=Math.min(base,x),r=Math.max(base,x),t=y-height/2+d,b=y+height/2;
+      face(ctx,frente(t,b),[[l,t],[r,t],[r,b],[l,b]]);ctx.shadowBlur=0;
+      face(ctx,topo,[[l,t],[l+d,t-d],[r+d,t-d],[r,t]]);
+      face(ctx,lado,[[r,t],[r+d,t-d],[r+d,b-d],[r,b]]);
+    }else{
+      const d=Math.min(12,width*.3),l=x-width/2,r=x+width/2-d,t=Math.min(y,base),b=Math.max(y,base);
+      face(ctx,frente(t,b),[[l,t],[r,t],[r,b],[l,b]]);ctx.shadowBlur=0;
+      face(ctx,topo,[[l,t],[l+d,t-d],[r+d,t-d],[r,t]]);
+      face(ctx,lado,[[r,t],[r+d,t-d],[r+d,b-d],[r,b]]);
+    }
+    ctx.restore();
+  });
+}
+function rosca(chart,meta){
+  const ctx=chart.ctx,K=.78,H=22;
+  const arcos=meta.data.map(el=>el.getProps(['x','y','startAngle','endAngle','innerRadius','outerRadius'])).map((a,i)=>Object.assign(a,{c:meta.data[i].options.backgroundColor}));
+  if(!arcos.length)return;
+  const {x,y}=arcos[0];
+  ctx.save();ctx.translate(x,y-H/2*K);ctx.scale(1,K);
+  for(let z=H;z>=0;z-=1){
+    arcos.forEach(a=>{
+      if(a.endAngle-a.startAngle<=0)return;
+      ctx.beginPath();ctx.arc(0,z,a.outerRadius,a.startAngle,a.endAngle);ctx.arc(0,z,a.innerRadius,a.endAngle,a.startAngle,true);ctx.closePath();
+      if(z){ctx.fillStyle=tom(ctx,a.c,PRETO,.45)}
+      else{const g=ctx.createLinearGradient(0,-a.outerRadius,0,a.outerRadius);g.addColorStop(0,tom(ctx,a.c,BRANCO,.35));g.addColorStop(1,a.c);ctx.fillStyle=g}
+      ctx.fill();
+      if(!z){ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.5;ctx.stroke()}
+    });
+  }
+  ctx.restore();
+}
+Chart.register({id:'tresD',
+  beforeDatasetDraw(chart,a){
+    const tipo=a.meta.type;
+    if(tipo==='bar'){barras(chart,a.meta);return false}
+    if(tipo==='doughnut'){rosca(chart,a.meta);return false}
+  }
+});
+Chart.defaults.layout.padding={top:14,right:12};
+Object.values(Chart.instances).forEach(c=>c.update());
+})();
+</script>
+<script id="visual-valores">
+/* Valores sempre visíveis (tela touch) */
+(function(){
+if(!window.Chart)return;
+const fmt=v=>new Intl.NumberFormat('pt-BR',{notation:Math.abs(v)>=10000?'compact':'standard',maximumFractionDigits:Math.abs(v)>=10000?1:0}).format(v);
+Chart.register({id:'valores',afterDatasetsDraw(chart){
+  const ctx=chart.ctx,caixas=[],sets=chart.data.datasets;
+  const txt=(t,x,y,cor='#fff',vert=false,tam=14)=>{
+    ctx.font=`700 ${tam}px Inter,"Segoe UI",sans-serif`;
+    const w=ctx.measureText(t).width,bw=vert?tam:w,bh=vert?w:tam;
+    for(let n=0;n<4&&caixas.some(c=>Math.abs(c[0]-x)<(c[2]+bw)/2&&Math.abs(c[1]-y)<(c[3]+bh)/2);n++)y-=tam;
+    y=Math.max(y,bh/2);caixas.push([x,y,bw,bh]);
+    ctx.save();ctx.translate(x,y);if(vert)ctx.rotate(-Math.PI/2);
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#061530';ctx.lineJoin='round';
+    ctx.strokeText(t,0,0);ctx.fillStyle=cor;ctx.fillText(t,0,0);ctx.restore()};
+  if(chart.config.type==='doughnut'){
+    const d=sets[0].data,soma=d.reduce((a,b)=>a+(+b||0),0),K=.78,H=22;
+    chart.getDatasetMeta(0).data.forEach((el,i)=>{
+      if(!d[i]||!soma)return;
+      const a=el.getProps(['x','y','startAngle','endAngle','innerRadius','outerRadius']),m=(a.startAngle+a.endAngle)/2,p=d[i]/soma;
+      const r=p>.07?(a.innerRadius+a.outerRadius)/2:a.outerRadius+16;
+      txt(`${fmt(d[i])} (${Math.round(p*100)}%)`,a.x+Math.cos(m)*r,a.y-H/2*K+Math.sin(m)*r*K);
+    });return}
+  const metas=sets.map((s,i)=>({s,m:chart.getDatasetMeta(i),i})).filter(o=>chart.isDatasetVisible(o.i));
+  const barras=metas.filter(o=>o.m.type==='bar'),pilha=chart.options.scales?.y?.stacked||chart.options.scales?.x?.stacked;
+  const topo={};
+  barras.forEach(({s,m})=>m.data.forEach((el,i)=>{
+    const v=+s.data[i];if(!v)return;
+    const {x,y,base,width}=el.getProps(['x','y','base','width']),t=fmt(v);
+    if(el.horizontal){txt(t,x+34,y);return}
+    if(pilha){
+      if(Math.abs(base-y)>=20&&width>=30)txt(t,x-4,(y+base)/2,'#fff',false,12);
+      const o=topo[i]||(topo[i]={soma:0,y:1e9,x});o.soma+=v;o.y=Math.min(o.y,y);return}
+    ctx.font='700 14px Inter,sans-serif';
+    const w=ctx.measureText(t).width,vert=barras.length>1||w>width+14;
+    txt(t,x,y-(vert?w/2:7)-13,'#fff',vert);
+  }));
+  Object.values(topo).forEach(o=>txt(fmt(o.soma),o.x,o.y-22));
+  metas.filter(o=>o.m.type==='line').forEach(({s,m})=>m.data.forEach((el,i)=>{
+    const v=+s.data[i];if(v)txt(fmt(v),el.x,el.y-12,'#b9cbe6',false,12)}));
+}});
+Chart.defaults.layout.padding={top:34,right:16,left:4};
+Object.values(Chart.instances).forEach(c=>c.update());
+})();
+</script>
+</body>
+</html>
